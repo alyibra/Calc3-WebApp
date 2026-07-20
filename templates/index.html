@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calc3 WebApp — Vector Calculus Toolkit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.min.js"></script>
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #141416;
+    --surface2: #1c1c20;
+    --border: #2a2a30;
+    --border2: #38383f;
+    --text: #f0ede8;
+    --muted: #7a7880;
+    --accent: #c8b560;
+    --accent2: #7c9e6e;
+    --accent3: #7b8fcf;
+    --danger: #c26060;
+    --success: #6ea87e;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* Layout */
+  .shell { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 28px 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .logo {
+    padding: 0 22px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .logo-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .logo-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 32px;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .logo-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .nav-section {
+    padding: 8px 14px 4px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 22px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13.5px;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+    transition: color 0.15s, background 0.15s;
+    border-left: 2px solid transparent;
+  }
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active {
+    color: var(--accent);
+    background: rgba(200,181,96,0.08);
+    border-left-color: var(--accent);
+  }
+  .nav-icon {
+    font-size: 13px;
+    font-family: 'DM Mono', monospace;
+    opacity: 0.7;
+    min-width: 18px;
+  }
+
+  /* Main content */
+  .main {
+    flex: 1;
+    max-width: 820px;
+    padding: 48px 52px;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .panel-header {
+    margin-bottom: 32px;
+  }
+  .panel-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 34px;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .panel-subtitle {
+    color: var(--muted);
+    font-size: 13.5px;
+    margin-top: 6px;
+  }
+
+  /* Formula display */
+  .formula-badge {
+    display: inline-block;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 10px 18px;
+    font-size: 15px;
+    margin-bottom: 24px;
+  }
+
+  /* Form */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .form-grid-2 { grid-template-columns: 1fr 1fr; }
+  .form-grid-1 { grid-template-columns: 1fr; }
+
+  .field-group { margin-bottom: 14px; }
+  .field-label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 5px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.04em;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13.5px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+  input[type="text"]::placeholder { color: var(--muted); opacity: 0.6; }
+
+  .btn-compute {
+    background: var(--accent);
+    color: #0d0d0f;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 10px 24px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    margin-top: 6px;
+  }
+  .btn-compute:hover { opacity: 0.88; }
+  .btn-compute:active { transform: scale(0.98); }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+
+  /* Example hint */
+  .example-hint {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    background: rgba(124,158,110,0.08);
+    border: 1px solid rgba(124,158,110,0.2);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    margin-bottom: 22px;
+    font-size: 12.5px;
+    color: var(--accent2);
+  }
+  .example-hint strong { font-weight: 500; margin-right: 4px; }
+
+  /* Results */
+  .result-card {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 22px 26px;
+    margin-top: 28px;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .result-label {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .result-main {
+    font-size: 18px;
+    color: var(--text);
+    margin-bottom: 18px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .steps-title {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .step {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 10px;
+    align-items: flex-start;
+    font-size: 14.5px;
+  }
+  .step-num {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--accent);
+    background: rgba(200,181,96,0.12);
+    border-radius: 4px;
+    padding: 2px 7px;
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+  .step-body { color: var(--text); }
+
+  /* Critical points table */
+  .cp-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
+  .cp-table th {
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border2);
+    color: var(--muted);
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 400;
+  }
+  .cp-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .badge-min { background: rgba(110,168,126,0.15); color: var(--success); }
+  .badge-max { background: rgba(123,143,207,0.15); color: var(--accent3); }
+  .badge-saddle { background: rgba(194,96,96,0.15); color: var(--danger); }
+  .badge-inc { background: rgba(122,120,128,0.15); color: var(--muted); }
+
+  .error-box {
+    background: rgba(194,96,96,0.1);
+    border: 1px solid rgba(194,96,96,0.25);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    color: var(--danger);
+    font-size: 13.5px;
+    margin-top: 18px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Conservative badge */
+  .cons-yes {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(110,168,126,0.12);
+    border: 1px solid rgba(110,168,126,0.25);
+    border-radius: 20px;
+    padding: 4px 14px;
+    color: var(--success);
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  .cons-no {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(194,96,96,0.12);
+    border: 1px solid rgba(194,96,96,0.25);
+    border-radius: 20px;
+    padding: 4px 14px;
+    color: var(--danger);
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+
+  .section-label {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    margin-top: 14px;
+  }
+  .section-value {
+    font-size: 16px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo">
+      <div class="logo-tag">Calc3</div>
+      <div class="logo-title">WebApp</div>
+      <div class="logo-sub">Vector Calculus Toolkit</div>
+    </div>
+
+    <div class="nav-section">Vector Ops</div>
+    <button class="nav-item active" data-panel="cross" onclick="showPanel('cross', this)">
+      <span class="nav-icon">×</span> Cross Product
+    </button>
+    <button class="nav-item" data-panel="dot" onclick="showPanel('dot', this)">
+      <span class="nav-icon">·</span> Dot / Angle
+    </button>
+
+    <div class="nav-section" style="margin-top:8px">Differential</div>
+    <button class="nav-item" data-panel="grad" onclick="showPanel('grad', this)">
+      <span class="nav-icon">∇</span> Gradient
+    </button>
+    <button class="nav-item" data-panel="curl" onclick="showPanel('curl', this)">
+      <span class="nav-icon">∇×</span> Curl & Divergence
+    </button>
+    <button class="nav-item" data-panel="conservative" onclick="showPanel('conservative', this)">
+      <span class="nav-icon">φ</span> Conservative Field
+    </button>
+    <button class="nav-item" data-panel="lineint" onclick="showPanel('lineint', this)">
+      <span class="nav-icon">∫</span> Line Integral
+    </button>
+
+    <div class="nav-section" style="margin-top:8px">Optimization</div>
+    <button class="nav-item" data-panel="critical" onclick="showPanel('critical', this)">
+      <span class="nav-icon">★</span> Critical Points
+    </button>
+
+    <div class="nav-section" style="margin-top:8px">Integration</div>
+    <button class="nav-item" data-panel="doublerect" onclick="showPanel('doublerect', this)">
+      <span class="nav-icon">∬</span> Double Integral (rect)
+    </button>
+    <button class="nav-item" data-panel="doublecurve" onclick="showPanel('doublecurve', this)">
+      <span class="nav-icon">∬</span> Double Integral (curves)
+    </button>
+  </nav>
+
+  <!-- Main content -->
+  <main class="main">
+
+    <!-- CROSS PRODUCT -->
+    <div id="panel-cross" class="panel active">
+      <div class="panel-header">
+        <div class="panel-title">Cross Product</div>
+        <div class="panel-subtitle">Compute <strong>A</strong> × <strong>B</strong>, the vector perpendicular to both inputs</div>
+      </div>
+      <div class="formula-badge">\(\mathbf{A} \times \mathbf{B} = \det\begin{pmatrix}\mathbf{i}&\mathbf{j}&\mathbf{k}\\a_1&a_2&a_3\\b_1&b_2&b_3\end{pmatrix}\)</div>
+      <div class="example-hint">
+        <strong>Example:</strong> A = (1, 2, 3), B = (4, 5, 6) → try it with those values
+      </div>
+      <form method="post">
+        <input type="hidden" name="action" value="cross">
+        <div class="field-group">
+          <label class="field-label">Vector A = (a₁, a₂, a₃)</label>
+          <div class="form-grid">
+            <input type="text" name="a1" placeholder="a₁ e.g. 1" value="{{ request.form.a1 if request.form.action=='cross' else '' }}">
+            <input type="text" name="a2" placeholder="a₂ e.g. 2" value="{{ request.form.a2 if request.form.action=='cross' else '' }}">
+            <input type="text" name="a3" placeholder="a₃ e.g. 3" value="{{ request.form.a3 if request.form.action=='cross' else '' }}">
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Vector B = (b₁, b₂, b₃)</label>
+          <div class="form-grid">
+            <input type="text" name="b1" placeholder="b₁ e.g. 4" value="{{ request.form.b1 if request.form.action=='cross' else '' }}">
+            <input type="text" name="b2" placeholder="b₂ e.g. 5" value="{{ request.form.b2 if request.form.action=='cross' else '' }}">
+            <input type="text" name="b3" placeholder="b₃ e.g. 6" value="{{ request.form.b3 if request.form.action=='cross' else '' }}">
+          </div>
+        </div>
+        <button class="btn-compute" type="submit">Compute →</button>
+      </form>
+      {% if cross %}
+        {% if cross.error %}
+          <div class="error-box">Error: {{ cross.error }}</div>
+        {% else %}
+          <div class="result-card">
+            <div class="result-label">Result</div>
+            <div class="result-main">\({{ cross.result_latex }}\)</div>
+            <div class="section-label">Magnitude \(|\mathbf{A} \times \mathbf{B}|\)</div>
+            <div class="section-value">\({{ cross.mag_latex }}\)</div>
+            <hr class="divider">
+            <div class="steps-title">How it's computed</div>
+            {% for step in cross.steps %}
+            <div class="step">
+              <span class="step-num">{{ loop.index }}</span>
+              <span class="step-body">\({{ step }}\)</span>
+            </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- DOT PRODUCT -->
+    <div id="panel-dot" class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Dot Product & Angle</div>
+        <div class="panel-subtitle">Compute \(\mathbf{A} \cdot \mathbf{B}\) and the angle between vectors</div>
+      </div>
+      <div class="formula-badge">\(\mathbf{A} \cdot \mathbf{B} = |\mathbf{A}||\mathbf{B}|\cos\theta\)</div>
+      <div class="example-hint">
+        <strong>Example:</strong> A = (1, 0, 0), B = (0, 1, 0) → orthogonal vectors, angle = π/2
+      </div>
+      <form method="post">
+        <input type="hidden" name="action" value="dot">
+        <div class="field-group">
+          <label class="field-label">Vector A</label>
+          <div class="form-grid">
+            <input type="text" name="a1" placeholder="a₁" value="{{ request.form.a1 if request.form.action=='dot' else '' }}">
+            <input type="text" name="a2" placeholder="a₂" value="{{ request.form.a2 if request.form.action=='dot' else '' }}">
+            <input type="text" name="a3" placeholder="a₃" value="{{ request.form.a3 if request.form.action=='dot' else '' }}">
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Vector B</label>
+          <div class="form-grid">
+            <input type="text" name="b1" placeholder="b₁" value="{{ request.form.b1 if request.form.action=='dot' else '' }}">
+            <input type="text" name="b2" placeholder="b₂" value="{{ request.form.b2 if request.form.action=='dot' else '' }}">
+            <input type="text" name="b3" placeholder="b₃" value="{{ request.form.b3 if request.form.action=='dot' else '' }}">
+          </div>
+        </div>
+        <button class="btn-compute" type="submit">Compute →</button>
+      </form>
+      {% if dot %}
+        {% if dot.error %}
+          <div class="error-box">Error: {{ dot.error }}</div>
+        {% else %}
+          <div class="result-card">
+            <div class="result-label">Results</div>
+            <div class="form-grid form-grid-2" style="margin-bottom:0">
+              <div>
+                <div class="section-label">Dot product</div>
+                <div class="section-value">\({{ dot.dot_latex }}\)</div>
+              </div>
+              <div>
+                <div class="section-label">Angle θ (radians)</div>
+                <div class="section-value">\({{ dot.angle_latex }}\)</div>
+              </div>
+              <div>
+                <div class="section-label">\(|\mathbf{A}|\)</div>
+                <div class="section-value">\({{ dot.magA_latex }}\)</div>
+              </div>
+              <div>
+                <div class="section-label">\(|\mathbf{B}|\)</div>
+                <div class="section-value">\({{ dot.magB_latex }}\)</div>
+              </div>
+            </div>
+            <hr class="divider">
+            <div class="steps-title">Step by step</div>
+            {% for step in dot.steps %}
+            <div class="step">
+              <span class="step-num">{{ loop.index }}</span>
+              <span class="step-body">\({{ step }}\)</span>
+            </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- GRADIENT -->
+    <div id="panel-grad" class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Gradient</div>
+        <div class="panel-subtitle">The vector of all partial derivatives of a scalar field \(f(x,y,z)\)</div>
+      </div>
+      <div class="formula-badge">\(\nabla f = \left\langle \frac{\partial f}{\partial x},\; \frac{\partial f}{\partial y},\; \frac{\partial f}{\partial z} \right\rangle\)</div>
+      <div class="example-hint">
+        <strong>Example:</strong> f = x**2 * y + y**3 * z &nbsp;→ use Python/SymPy syntax: ** for powers, * for multiply
+      </div>
+      <form method="post">
+        <input type="hidden" name="action" value="grad">
+        <div class="field-group">
+          <label class="field-label">f(x, y, z) =</label>
+          <input type="text" name="f" placeholder="e.g. x**2*y + y**3*z" value="{{ request.form.f if request.form.action=='grad' else '' }}">
+        </div>
+        <button class="btn-compute" type="submit">Compute →</button>
+      </form>
+      {% if grad %}
+        {% if grad.error %}
+          <div class="error-box">Error: {{ grad.error }}</div>
+        {% else %}
+          <div class="result-card">
+            <div class="result-label">Gradient ∇f</div>
+            <div class="result-main">\({{ grad.result_latex }}\)</div>
+            <hr class="divider">
+            <div class="steps-title">Partial derivatives</div>
+            {% for step in grad.steps %}
+            <div class="step">
+              <span class="step-num">{{ loop.index }}</span>
+              <span class="step-body">\({{ step }}\)</span>
+            </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- CURL & DIV -->
+    <div id="panel-curl" class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Curl & Divergence</div>
+        <div class="panel-subtitle">For a vector field \(\mathbf{F} = \langle P, Q, R \rangle\)</div>
+      </div>
+      <div class="formula-badge">\(\nabla \cdot \mathbf{F} = P_x + Q_y + R_z \quad\quad \nabla \times \mathbf{F} = \det\begin{pmatrix}\mathbf{i}&\mathbf{j}&\mathbf{k}\\\partial_x&\partial_y&\partial_z\\P&Q&R\end{pmatrix}\)</div>
+      <div class="example-hint">
+        <strong>Example:</strong> P = x**2, Q = -2*x*y*z, R = x*z**2
+      </div>
+      <form method="post">
+        <input type="hidden" name="action" value="curl">
+        <div class="field-group">
+          <label class="field-label">P(x,y,z) — i component</label>
+          <input type="text" name="P" placeholder="e.g. x**2" value="{{ request.form.P if request.form.action=='curl' else '' }}">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Q(x,y,z) — j component</label>
+          <input type="text" name="Q" placeholder="e.g. -2*x*y*z" value="{{ request.form.Q if request.form.action=='curl' else '' }}">
+        </div>
+        <div class="field-group">
+          <label class="field-label">R(x,y,z) — k component</label>
+          <input type="text" name="R" placeholder="e.g. x*z**2" value="{{ request.form.R if request.form.action=='curl' else '' }}">
+        </div>
+        <button class="btn-compute" type="submit">Compute →</button>
+      </form>
+      {% if curl %}
+        {% if curl.error %}
+          <div class="error-box">Error: {{ curl.error }}</div>
+        {% else %}
+          <div class="result-card">
+            <div class="section-label">Divergence \(\nabla \cdot \mathbf{F}\)</div>
+            <div class="section-value" style="margin-bottom:16px">\({{ curl.div_latex }}\)</div>
+            <div class="section-label">Curl \(\nabla \times \mathbf{F}\)</div>
+            <div class="section-value">\({{ curl.curl_latex }}\)</div>
+            <hr class="divider">
+            <div class="steps-title">Formulas used</div>
+            {% for step in curl.steps %}
+            <div class="step">
+              <span class="step-num">{{ loop.index }}</span>
+              <span class="step-body">\({{ step }}\)</span>
+            </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- CONSERVATIVE FIELD -->
+    <div id="panel-conservative" class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Conservative Field</div>
+        <div class="panel-subtitle">Check if \(\nabla \times \mathbf{F} = \mathbf{0}\) and find the scalar potential \(\varphi\)</div>
+      </div>
+      <div class="formula-badge">\(\mathbf{F} = \nabla\varphi \iff \nabla \times \mathbf{F} = \mathbf{0}\)</div>
+      <div class="example-hint">
+        <strong>Example:</strong> P = 2*x*y + z**3, Q = x**2, R = 3*x*z**2 → φ = x²y + xz³
+      </div>
+      <form method="post">
+        <input type="hidden" name="action" value="conservative">
+        <div class="field-group"><label class="field-label">P(x,y,z)</label>
+          <input type="text" name="P" placeholder="e.g. 2*x*y + z**3" value="{{ request.form.P if request.form.action=='conservative' else '' }}">
+        </div>
+        <div class="field-group"><label class="field-label">Q(x,y,z)</label>
+          <input type="text" name="Q" placeholder="e.g. x**2" value="{{ request.form.Q if request.form.action=='conservative' else '' }}">
+        </div>
+        <div class="field-group"><label class="field-label">R(x,y,z)</label>
+          <input type="text" name="R" placeholder="e.g. 3*x*z**2" value="{{ request.form.R if request.form.action=='conservative' else '' }}">
+        </div>
+        <button class="btn-compute" type="submit">Check →</button>
+      </form>
+      {% if conservative %}
+        {% if conservative.error %}
+          <div class="error-box">Error: {{ conservative.error }}</div>
+        {% else %}
+          <div class="result-card">
+            {% if conservative.is_cons %}
+              <div class="cons-yes">✓ Conservative field</div>
+            {% else %}
+              <div class="cons-no">✗ Not conservative</div>
+            {% endif %}
+            {% if conservative.potential_latex %}
+              <div class="section-label">Scalar potential \(\varphi\)</div>
+              <div class="section-value">\(\varphi = {{ conservative.potential_latex }}\)</div>
+            {% endif %}
+            <hr class="divider">
+            <div class="steps-title">Method</div>
+            {% for step in conservative.steps %}
+            <div class="step">
+              <span class="step-num">{{ loop.index }}</span>
+              <span class="step-body">{% if step.startswith('✓') or step.startswith('✗') %}{{ step }}{% else %}\({{ step }}\){% endif %}</span>
+            </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- LINE INTEGRAL -->
+    <div id="panel-lineint" class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Line Integral (Conservative)</div>
+        <div class="panel-subtitle">Compute work done by a conservative field using the Fundamental Theorem</div>
+      </div>
+      <div class="formula-badge">\(W = \int_C \mathbf{F}\cdot d\mathbf{r} = \varphi(B) - \varphi(A)\)</div>
+      <div class="example-hint">
+        <strong>Example:</strong> F = (2xy+z³, x², 3xz²), A = (1, -2, 1), B = (3, 1, 4)
+      </div>
+      <form method="post">
+        <input type="hidden" name="action" value="lineint">
+        <div class="field-group"><label class="field-label">P(x,y,z)</label>
+          <input type="text" name="P" placeholder="e.g. 2*x*y + z**3" value="{{ request.form.P if request.form.action=='lineint' else '' }}">
+        </div>
+        <div class="field-group"><label class="field-label">Q(x,y,z)</label>
+          <input type="text" name="Q" placeholder="e.g. x**2" value="{{ request.form.Q if request.form.action=='lineint' else '' }}">
+        </div>
+        <div class="field-group"><label class="field-label">R(x,y,z)</label>
+          <input type="text" name="R" placeholder="e.g. 3*x*z**2" value="{{ request.form.R if request.form.action=='lineint' else '' }}">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Point A (start)</label>
+          <div class="form-grid">
+            <input type="text" name="ax" placeholder="x₀" value="{{ request.form.ax if request.form.action=='lineint' else '' }}">
+            <input type="text" name="ay" placeholder="y₀" value="{{ request.form.ay if request.form.action=='lineint' else '' }}">
+            <input type="text" name="az" placeholder="z₀" value="{{ request.form.az if request.form.action=='lineint' else '' }}">
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Point B (end)</label>
+          <div class="form-grid">
+            <input type="text" name="bx" placeholder="x₁" value="{{ request.form.bx if request.form.action=='lineint' else '' }}">
+            <input type="text" name="by" placeholder="y₁" value="{{ request.form.by if request.form.action=='lineint' else '' }}">
+            <input type="text" name="bz" placeholder="z₁" value="{{ request.form.bz if request.form.action=='lineint' else '' }}">
+          </div>
+        </div>
+        <button class="btn-compute" type="submit">Compute Work →</button>
+      </form>
+      {% if lineint %}
+        {% if lineint.error %}
+          <div class="error-box">{{ lineint.error }}</div>
+        {% else %}
+          <div class="result-card">
+            <div class="result-label">Work Done</div>
+            <div class="result-main">\(W = {{ lineint.work_latex }}\)</div>
+            <div class="section-label">Scalar potential \(\varphi\)</div>
+            <div class="section-value">\(\varphi = {{ lineint.phi_latex }}\)</div>
+            <hr class="divider">
+            <div class="steps-title">Step by step</div>
+            {% for step in lineint.steps %}
+            <div class="step">
+              <span class="step-num">{{ loop.index }}</span>
+              <span class="step-body">\({{ step }}\)</span>
+            </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- CRITICAL POINTS -->
+    <div id="panel-critical" class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Critical Points</div>
+        <div class="panel-subtitle">Find and classify all critical points of \(f(x, y)\) using the second derivative test</div>
+      </div>
+      <div class="formula-badge">\(D = f_{xx}f_{yy} - f_{xy}^2 \quad\quad \nabla f = \mathbf{0}\)</div>
+      <div class="example-hint">
+        <strong>Example:</strong> f = x**3 + y**3 - 3*x - 3*y &nbsp;→ four critical points with mixed types
+      </div>
+      <form method="post">
+        <input type="hidden" name="action" value="critical">
+        <div class="field-group">
+          <label class="field-label">f(x, y) =</label>
+          <input type="text" name="f" placeholder="e.g. x**3 + y**3 - 3*x - 3*y" value="{{ request.form.f if request.form.action=='critical' else '' }}">
+        </div>
+        <button class="btn-compute" type="submit">Find Critical Points →</button>
+      </form>
+      {% if critical %}
+        {% if critical.error %}
+          <div class="error-box">Error: {{ critical.error }}</div>
+        {% else %}
+          <div class="result-card">
+            <div class="steps-title">Setting up the system</div>
+            {% for step in critical.steps[:2] %}
+            <div class="step">
+              <span class="step-num">{{ loop.index }}</span>
+              <span class="step-body">\({{ step }}\)</span>
+            </div>
+            {% endfor %}
+            {% if critical.points %}
+            <hr class="divider">
+            <div class="result-label">{{ critical.points|length }} critical point(s) found</div>
+            <table class="cp-table">
+              <tr>
+                <th>Point (x, y)</th>
+                <th>f(x,y)</th>
+                <th>D</th>
+                <th>f_xx</th>
+                <th>Classification</th>
+              </tr>
+              {% for p in critical.points %}
+              <tr>
+                <td>\(({{ p.point }})\)</td>
+                <td>\({{ p.fval }}\)</td>
+                <td>\({{ p.disc }}\)</td>
+                <td>\({{ p.fxx }}\)</td>
+                <td>
+                  {% if 'minimum' in p.kind %}
+                    <span class="badge badge-min">local min</span>
+                  {% elif 'maximum' in p.kind %}
+                    <span class="badge badge-max">local max</span>
+                  {% elif 'saddle' in p.kind %}
+                    <span class="badge badge-saddle">saddle point</span>
+                  {% else %}
+                    <span class="badge badge-inc">inconclusive</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </table>
+            {% else %}
+            <div style="color:var(--muted); margin-top:12px; font-size:13.5px">No real critical points found.</div>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- DOUBLE INTEGRAL RECT -->
+    <div id="panel-doublerect" class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Double Integral — Rectangular Region</div>
+        <div class="panel-subtitle">Integrate \(f(x,y)\) over a rectangle \([x_1, x_2] \times [y_1, y_2]\)</div>
+      </div>
+      <div class="formula-badge">\(\displaystyle\iint_R f\,dA = \int_{x_1}^{x_2}\int_{y_1}^{y_2} f(x,y)\;dy\;dx\)</div>
+      <div class="example-hint">
+        <strong>Example:</strong> f = x**2 + y**2, x from 0 to 1, y from 1 to 2
+      </div>
+      <form method="post">
+        <input type="hidden" name="action" value="doublerect">
+        <div class="field-group">
+          <label class="field-label">f(x, y) =</label>
+          <input type="text" name="f" placeholder="e.g. x**2 + y**2" value="{{ request.form.f if request.form.action=='doublerect' else '' }}">
+        </div>
+        <div class="field-group">
+          <label class="field-label">x bounds</label>
+          <div class="form-grid form-grid-2">
+            <input type="text" name="x1" placeholder="x₁ (lower)" value="{{ request.form.x1 if request.form.action=='doublerect' else '' }}">
+            <input type="text" name="x2" placeholder="x₂ (upper)" value="{{ request.form.x2 if request.form.action=='doublerect' else '' }}">
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">y bounds</label>
+          <div class="form-grid form-grid-2">
+            <input type="text" name="y1" placeholder="y₁ (lower)" value="{{ request.form.y1 if request.form.action=='doublerect' else '' }}">
+            <input type="text" name="y2" placeholder="y₂ (upper)" value="{{ request.form.y2 if request.form.action=='doublerect' else '' }}">
+          </div>
+        </div>
+        <button class="btn-compute" type="submit">Compute →</button>
+      </form>
+      {% if doublerect %}
+        {% if doublerect.error %}
+          <div class="error-box">Error: {{ doublerect.error }}</div>
+        {% else %}
+          <div class="result-card">
+            <div class="result-label">Result</div>
+            <div class="result-main">\({{ doublerect.result_latex }}\)</div>
+            <hr class="divider">
+            <div class="steps-title">Iterated integration</div>
+            {% for step in doublerect.steps %}
+            <div class="step">
+              <span class="step-num">{{ loop.index }}</span>
+              <span class="step-body">\({{ step }}\)</span>
+            </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <!-- DOUBLE INTEGRAL CURVES -->
+    <div id="panel-doublecurve" class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Double Integral — Between Curves</div>
+        <div class="panel-subtitle">Integrate over a region bounded by two curves \(g_1(x) \le y \le g_2(x)\)</div>
+      </div>
+      <div class="formula-badge">\(\displaystyle\iint_D f\,dA = \int_{x_1}^{x_2}\int_{g_1(x)}^{g_2(x)} f(x,y)\;dy\;dx\)</div>
+      <div class="example-hint">
+        <strong>Example:</strong> f = 1 (area), x from 0 to 1, g₁ = x**2, g₂ = x → area between parabola and line
+      </div>
+      <form method="post">
+        <input type="hidden" name="action" value="doublecurve">
+        <div class="field-group">
+          <label class="field-label">f(x, y) =</label>
+          <input type="text" name="f" placeholder="e.g. 1" value="{{ request.form.f if request.form.action=='doublecurve' else '' }}">
+        </div>
+        <div class="field-group">
+          <label class="field-label">x bounds</label>
+          <div class="form-grid form-grid-2">
+            <input type="text" name="x1" placeholder="x₁ (lower)" value="{{ request.form.x1 if request.form.action=='doublecurve' else '' }}">
+            <input type="text" name="x2" placeholder="x₂ (upper)" value="{{ request.form.x2 if request.form.action=='doublecurve' else '' }}">
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">y lower bound g₁(x) =</label>
+          <input type="text" name="g1" placeholder="e.g. x**2" value="{{ request.form.g1 if request.form.action=='doublecurve' else '' }}">
+        </div>
+        <div class="field-group">
+          <label class="field-label">y upper bound g₂(x) =</label>
+          <input type="text" name="g2" placeholder="e.g. x" value="{{ request.form.g2 if request.form.action=='doublecurve' else '' }}">
+        </div>
+        <button class="btn-compute" type="submit">Compute →</button>
+      </form>
+      {% if doublecurve %}
+        {% if doublecurve.error %}
+          <div class="error-box">Error: {{ doublecurve.error }}</div>
+        {% else %}
+          <div class="result-card">
+            <div class="result-label">Result</div>
+            <div class="result-main">\({{ doublecurve.result_latex }}\)</div>
+            <hr class="divider">
+            <div class="steps-title">Iterated integration</div>
+            {% for step in doublecurve.steps %}
+            <div class="step">
+              <span class="step-num">{{ loop.index }}</span>
+              <span class="step-body">\({{ step }}\)</span>
+            </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+  </main>
+</div>
+
+<script>
+function showPanel(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  const panel = document.getElementById('panel-' + name);
+  if (panel) panel.classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (window.MathJax) MathJax.typeset();
+}
+window.addEventListener('load', () => {
+  const activePanel = "{{ request.form.action if request.form.action else 'cross' }}";
+  const activeBtn = document.querySelector(`.nav-item[data-panel="${activePanel}"]`);
+  if (activeBtn) {
+    showPanel(activePanel, activeBtn);
+  } else if (window.MathJax) {
+    MathJax.typeset();
+  }
+});
+</script>
+</body>
+</html>
